@@ -34,7 +34,7 @@ app = ["pywebview>=4.4"]   # native desktop window for `coiscope gui`
 coiscope = "coiscope.cli:main"
 
 [project.urls]
-Repository = "https://github.com/alessandrogaudio/coiscope"
+Repository = "https://github.com/alessandrogaudio03-wq/coiscope"
 
 [tool.setuptools]
 packages = ["coiscope"]

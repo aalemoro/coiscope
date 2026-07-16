@@ -56,7 +56,7 @@ Requires **Python 3.9+** (macOS: already installed or `brew install python`; Win
 
 ```bash
 # 1. get the code
-git clone https://github.com/alessandrogaudio/coiscope.git
+git clone https://github.com/alessandrogaudio03-wq/coiscope.git
 cd coiscope
 
 # 2. install (openpyxl + pywebview for the native window; xlrd for legacy .xls)
