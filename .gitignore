@@ -1,0 +1,25 @@
+# research data stays out of the repository
+*.xls
+*.xlsx
+!docs/assets/*.xlsx
+*.db
+coiscope.db*
+edgar_cache/
+coiscope.json
+_coiscope_export.xlsx
+.build-venv/
+
+# python
+__pycache__/
+*.pyc
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+
+# os / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

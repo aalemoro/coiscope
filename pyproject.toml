@@ -1,0 +1,43 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "coiscope"
+version = "1.1.0"
+description = "Analysis of conflict-of-interest disclosures in M&A fairness opinions (SEC EDGAR)"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "Alessandro Gaudio" }]
+keywords = [
+  "SEC", "EDGAR", "FINRA", "fairness opinion", "conflict of interest",
+  "M&A", "disclosure", "financial regulation", "accounting research",
+]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Science/Research",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Topic :: Office/Business :: Financial",
+  "Topic :: Scientific/Engineering :: Information Analysis",
+]
+dependencies = [
+  "openpyxl>=3.1",
+]
+
+[project.optional-dependencies]
+xls = ["xlrd>=2.0"]        # reading legacy .xls deal lists
+app = ["pywebview>=4.4"]   # native desktop window for `coiscope gui`
+
+[project.scripts]
+coiscope = "coiscope.cli:main"
+
+[project.urls]
+Repository = "https://github.com/alessandrogaudio/coiscope"
+
+[tool.setuptools]
+packages = ["coiscope"]
+
+[tool.setuptools.package-data]
+coiscope = ["web/*", "benchmarks/*"]

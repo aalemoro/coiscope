@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>COIScope — Fairness Opinion COI Analyzer</title>
+<link rel="icon" href="/logo.svg" type="image/svg+xml">
+<style>
+  :root{
+    --ink:#0f172a; --ink-2:#334155; --ink-3:#64748b;
+    --paper:#f6f7f9; --card:#ffffff; --line:#e2e8f0;
+    --accent:#0d9488; --accent-2:#0f766e; --accent-soft:#ccfbf1;
+    --amber:#b45309; --amber-soft:#fef3c7;
+    --red:#b91c1c; --red-soft:#fee2e2;
+    --green:#15803d; --green-soft:#dcfce7;
+    --radius:10px;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,"Helvetica Neue",Arial,sans-serif;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{font-family:var(--sans);background:var(--paper);color:var(--ink);
+       font-size:14px;line-height:1.5;display:flex}
+
+  aside{width:218px;min-width:218px;background:var(--ink);color:#cbd5e1;
+        display:flex;flex-direction:column;padding:18px 14px;gap:4px}
+  .brand{display:flex;align-items:center;gap:10px;margin-bottom:18px;padding:0 6px}
+  .brand img{width:36px;height:36px;border-radius:9px}
+  .brand b{color:#f8fafc;font-size:16px;letter-spacing:.2px;display:block}
+  .brand span{font-size:11px;color:#7c8ba1;display:block;margin-top:-2px}
+  nav button{all:unset;display:flex;align-items:center;gap:10px;cursor:pointer;
+      padding:9px 12px;border-radius:8px;color:#cbd5e1;font-size:13.5px;width:100%}
+  nav button:hover{background:rgba(148,163,184,.12)}
+  nav button.active{background:var(--accent);color:#fff;font-weight:600}
+  nav svg{width:16px;height:16px;flex:none}
+  .side-foot{margin-top:auto;font-size:11px;color:#64748b;padding:8px 6px;line-height:1.5}
+
+  main{flex:1;min-width:0;padding:26px 32px;overflow-y:auto;height:100vh}
+  h1{font-size:19px;margin:0 0 4px}
+  .sub{color:var(--ink-3);margin:0 0 20px;font-size:13px}
+  section.page{display:none}
+  section.page.visible{display:block}
+  .grid{display:grid;gap:16px}
+  .cols-2{grid-template-columns:1fr 1fr}
+  .cols-4{grid-template-columns:repeat(4,1fr)}
+  @media(max-width:1100px){.cols-4{grid-template-columns:repeat(2,1fr)}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+        padding:16px 18px}
+  .card h3{margin:0 0 10px;font-size:13px;text-transform:uppercase;
+           letter-spacing:.06em;color:var(--ink-3);font-weight:600}
+  .metric{font-size:26px;font-weight:700;letter-spacing:-.02em}
+  .btn{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);
+       background:#fff;color:var(--ink);padding:8px 14px;border-radius:8px;
+       font-size:13px;font-weight:600;cursor:pointer}
+  .btn:hover{border-color:#cbd5e1;background:#fafafa}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .btn.primary:hover{background:var(--accent-2)}
+  .btn.danger{color:var(--red);border-color:#fecaca}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  input[type=text],input[type=email],input[type=number],select{
+      font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;
+      background:#fff;color:var(--ink);width:100%}
+  input:focus,select:focus{outline:2px solid var(--accent-soft);border-color:var(--accent)}
+  label.field{display:block;font-size:12.5px;color:var(--ink-2);font-weight:600;margin-bottom:12px}
+  label.field input,label.field select{margin-top:5px;font-weight:400}
+  .switch{display:flex;align-items:flex-start;gap:10px;margin-bottom:12px;cursor:pointer}
+  .switch input{margin-top:3px}
+  .switch small{display:block;color:var(--ink-3);font-weight:400}
+  .hint{font-size:12px;color:var(--ink-3)}
+  .drop{border:2px dashed #cbd5e1;border-radius:var(--radius);padding:30px;
+        text-align:center;color:var(--ink-3);cursor:pointer;transition:.15s}
+  .drop:hover,.drop.hover{border-color:var(--accent);background:var(--accent-soft);color:var(--accent-2)}
+  .drop b{color:var(--ink)}
+  .toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+  .toolbar input[type=text]{width:220px}
+  .toolbar select{width:auto}
+  table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);
+        border-radius:var(--radius);overflow:hidden;font-size:13px}
+  thead th{position:sticky;top:0;background:#f8fafc;text-align:left;padding:9px 10px;
+           border-bottom:1px solid var(--line);font-size:11.5px;text-transform:uppercase;
+           letter-spacing:.05em;color:var(--ink-3);white-space:nowrap;cursor:pointer}
+  tbody td{padding:8px 10px;border-bottom:1px solid #f1f5f9;vertical-align:top}
+  tbody tr:hover{background:#f8fafc;cursor:pointer}
+  .score{display:inline-block;min-width:22px;text-align:center;border-radius:6px;
+         font-weight:700;padding:1px 6px}
+  .s0{background:#f1f5f9;color:#94a3b8}.s1{background:var(--red-soft);color:var(--red)}
+  .s2{background:var(--amber-soft);color:var(--amber)}.s3{background:var(--green-soft);color:var(--green)}
+  .badge{display:inline-block;padding:1px 8px;border-radius:999px;font-size:11.5px;font-weight:600}
+  .b-high{background:var(--green-soft);color:var(--green)}
+  .b-medium{background:var(--amber-soft);color:var(--amber)}
+  .b-low{background:var(--red-soft);color:var(--red)}
+  .b-err{background:var(--red-soft);color:var(--red)}
+  .b-skip{background:#f1f5f9;color:var(--ink-3)}
+  .flag{display:inline-block;background:#eef2ff;color:#4338ca;border-radius:5px;
+        padding:0 6px;font-size:10.5px;font-weight:600;margin:1px 2px 1px 0}
+  .src{display:inline-block;border-radius:5px;padding:0 6px;font-size:10.5px;font-weight:600}
+  .src-discovery{background:#fdf4ff;color:#a21caf}
+  .src-spreadsheet{background:#eff6ff;color:#1d4ed8}
+  .prog{height:10px;background:#e2e8f0;border-radius:999px;overflow:hidden;margin:10px 0}
+  .prog>div{height:100%;background:var(--accent);width:0%;transition:width .4s}
+  .log{background:#0f172a;color:#a5f3fc;font-family:var(--mono);font-size:12px;
+       border-radius:var(--radius);padding:14px;height:280px;overflow-y:auto;white-space:pre-wrap}
+  .drawer-veil{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;z-index:40}
+  .drawer{position:fixed;top:0;right:-760px;width:740px;max-width:94vw;height:100vh;
+          background:#fff;z-index:50;box-shadow:-18px 0 50px rgba(15,23,42,.25);
+          transition:right .25s ease;display:flex;flex-direction:column}
+  .drawer.open{right:0}
+  .drawer header{padding:18px 22px;border-bottom:1px solid var(--line);
+                 display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+  .drawer header h2{margin:0;font-size:16px}
+  .drawer .body{padding:18px 22px;overflow-y:auto}
+  .kv{display:grid;grid-template-columns:170px 1fr;gap:4px 14px;font-size:13px;margin-bottom:14px}
+  .kv dt{color:var(--ink-3)}.kv dd{margin:0}
+  .desc{background:#f8fafc;border:1px solid var(--line);border-radius:var(--radius);
+        padding:12px 14px;font-size:13px;margin-bottom:14px}
+  .item-block{border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-bottom:14px}
+  .item-block h4{margin:0 0 8px;font-size:13.5px;display:flex;align-items:center;gap:8px}
+  .sub-chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+  .chip{border-radius:6px;padding:2px 9px;font-size:11.5px;font-weight:600}
+  .chip.on{background:var(--green-soft);color:var(--green)}
+  .chip.off{background:#f1f5f9;color:#94a3b8;text-decoration:line-through}
+  blockquote.ev{margin:8px 0;padding:9px 12px;background:#fffbeb;border-left:3px solid #f59e0b;
+                border-radius:0 8px 8px 0;font-size:12.5px;color:#374151}
+  blockquote.ev .pid{display:block;font-family:var(--mono);font-size:10.5px;color:#92400e;margin-bottom:3px}
+  .note{font-size:12px;color:var(--ink-3);font-style:italic;margin:6px 0}
+  .bars{display:flex;align-items:flex-end;gap:14px;height:120px;padding:6px 4px 0}
+  .bar{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}
+  .bar>div{width:70%;background:var(--accent);border-radius:6px 6px 0 0;min-height:2px}
+  .bar span{font-size:11.5px;color:var(--ink-3)}
+  .bar b{font-size:12px}
+  .bench{display:flex;justify-content:space-between;gap:10px;align-items:center;
+         border:1px solid var(--line);border-radius:var(--radius);padding:12px 16px;margin-bottom:10px}
+  .bench .exp{font-family:var(--mono);font-size:12.5px;color:var(--ink-3)}
+  .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);
+         background:var(--ink);color:#fff;border-radius:10px;padding:11px 18px;font-size:13px;
+         box-shadow:0 8px 30px rgba(15,23,42,.35);display:none;z-index:99;max-width:70vw}
+  .empty{padding:40px;text-align:center;color:var(--ink-3)}
+  a{color:var(--accent-2)}
+  .formchips{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 12px}
+  .formchips label{display:flex;gap:5px;align-items:center;font-size:12.5px;
+                   border:1px solid var(--line);border-radius:8px;padding:5px 9px;cursor:pointer}
+</style>
+</head>
+<body>
+
+<aside>
+  <div class="brand">
+    <img src="/logo.svg" alt="">
+    <div><b>COIScope</b><span>Fairness-opinion COI analysis</span></div>
+  </div>
+  <nav id="nav">
+    <button data-page="dashboard" class="active">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+      Dashboard</button>
+    <button data-page="data">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v13m0 0l-4-4m4 4l4-4"/><path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg>
+      Deal list</button>
+    <button data-page="discovery">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
+      Discovery</button>
+    <button data-page="run">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+      Run analysis</button>
+    <button data-page="results">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4l3 8 4-16 3 8h4"/></svg>
+      Results</button>
+    <button data-page="benchmarks">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg>
+      Benchmarks</button>
+    <button data-page="settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 11-4 0v-.09a1.65 1.65 0 00-1-1.51 1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 110-4h.09a1.65 1.65 0 001.51-1 1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06a1.65 1.65 0 001.82.33h0a1.65 1.65 0 001-1.51V3a2 2 0 114 0v.09a1.65 1.65 0 001 1.51h0a1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82v0a1.65 1.65 0 001.51 1H21a2 2 0 110 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+      Settings</button>
+  </nav>
+  <div class="side-foot">
+    <span id="ver">—</span><br>
+    <span id="dbpath" style="word-break:break-all"></span><br>
+    Local analysis only — filings are fetched from SEC EDGAR and cached on this computer.
+  </div>
+</aside>
+
+<main>
+
+<!-- DASHBOARD -->
+<section class="page visible" id="page-dashboard">
+  <h1>Dashboard</h1>
+  <p class="sub">Automated scoring of conflict-of-interest disclosures in M&amp;A fairness opinions (SEC / FINRA two-item scheme).</p>
+  <div class="grid cols-4">
+    <div class="card"><h3>Deals in database</h3><div class="metric" id="m-deals">0</div><div class="hint" id="m-sources">—</div></div>
+    <div class="card"><h3>Scored</h3><div class="metric" id="m-scored">0</div><div class="hint" id="m-errors">—</div></div>
+    <div class="card"><h3>Mean COI score</h3><div class="metric" id="m-mean">—</div><div class="hint">composite (fees+ties)/6</div></div>
+    <div class="card"><h3>Needs review</h3><div class="metric" id="m-review">0</div><div class="hint">medium/low confidence or flagged</div></div>
+  </div>
+  <div class="grid cols-2" style="margin-top:16px">
+    <div class="card"><h3>COI_Contingent_Fees distribution</h3><div class="bars" id="chart-fees"></div></div>
+    <div class="card"><h3>COI_Material_Ties distribution</h3><div class="bars" id="chart-ties"></div></div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <h3>Workflow</h3>
+    <ol style="margin:6px 0 2px 18px;padding:0;color:var(--ink-2)">
+      <li><b>Settings</b> — enter the contact e-mail used in the SEC User-Agent (required once).</li>
+      <li><b>Deal list</b> and/or <b>Discovery</b> — merge your spreadsheet into the database, or let COIScope find M&amp;A filings on EDGAR by itself. Duplicates are detected by accession number.</li>
+      <li><b>Run analysis</b> — parallel fetching (cached) + per-bank template scoring; stop and resume anytime.</li>
+      <li><b>Results</b> — every score with page-referenced evidence and a written description; export the whole database to Excel.</li>
+    </ol>
+  </div>
+</section>
+
+<!-- DATA -->
+<section class="page" id="page-data">
+  <h1>Deal list</h1>
+  <p class="sub">Merge a deal spreadsheet into the database. Headers are matched tolerantly (<code>seclink</code>/<code>SEClink</code>/<code>link</code>/<code>url</code>, <code>target_name</code>, <code>acquirer_name</code>, <code>date_announced</code>, <code>target_FO_advisor</code>). Formats: .xlsx, .xls, .csv.</p>
+  <div class="drop" id="drop">
+    <b>Drop the spreadsheet here</b> or click to choose a file<br>
+    <span style="font-size:12px">e.g. Final_sample.xls — parsed locally, merged into the database without duplicates</span>
+    <input type="file" id="file" style="display:none" accept=".xlsx,.xls,.csv,.tsv">
+  </div>
+  <div style="margin:14px 0">
+    <button class="btn" id="btn-demo">Load bundled demo deals (offline)</button>
+    <span class="hint">7 benchmark disclosures — try everything without touching EDGAR.</span>
+  </div>
+  <div class="card">
+    <h3>Database</h3>
+    <div id="data-db" style="font-size:13.5px">—</div>
+  </div>
+</section>
+
+<!-- DISCOVERY -->
+<section class="page" id="page-discovery">
+  <h1>Discovery</h1>
+  <p class="sub">Search SEC EDGAR autonomously: sweeps the official quarterly form indexes and adds every matching M&amp;A filing to the database as a deal ready to analyse (advisor bank is detected from the filing text).</p>
+  <div class="card">
+    <div style="display:flex;gap:14px;align-items:flex-end;flex-wrap:wrap">
+      <label class="field" style="width:110px;margin:0">From year<input type="number" id="disc-from" value="2000" min="1996" max="2026"></label>
+      <label class="field" style="width:110px;margin:0">To year<input type="number" id="disc-to" value="2015" min="1996" max="2026"></label>
+      <label class="field" style="width:220px;margin:0">Company contains (optional)<input type="text" id="disc-company" placeholder="e.g. bank"></label>
+      <label class="field" style="width:150px;margin:0">Max filings (blank = all)<input type="number" id="disc-limit" min="1"></label>
+      <span style="flex:1"></span>
+      <button class="btn primary" id="btn-discover">🔎 Search EDGAR</button>
+    </div>
+    <div class="formchips" id="disc-forms"></div>
+    <div class="hint">DEFM14A = definitive merger proxies · SC 14D9 = tender-offer statements · PREM14A/DEFM14C/SC 13E3 = preliminary &amp; going-private variants. A 2000–2015 sweep finds thousands of filings — try a limit first.</div>
+  </div>
+  <h3 style="font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-3);margin:18px 0 8px">Discovery log</h3>
+  <div class="log" id="disc-log">Waiting…</div>
+</section>
+
+<!-- RUN -->
+<section class="page" id="page-run">
+  <h1>Run analysis</h1>
+  <p class="sub">Each deal: fetch filing (cached) → locate opinion &amp; COI passages → identify the bank template → score both items with page-referenced evidence. Parallel workers share one SEC-compliant rate limiter.</p>
+  <div class="card">
+    <div style="display:flex;gap:14px;align-items:flex-end;flex-wrap:wrap">
+      <label class="switch" style="margin:0 0 6px"><input type="checkbox" id="run-pending" checked> <span>Only deals not yet scored<small>resume where the last run stopped — already-scored deals are skipped</small></span></label>
+      <label class="field" style="width:150px;margin:0">Max deals (blank = all)<input type="number" id="run-limit" min="1"></label>
+      <span style="flex:1"></span>
+      <button class="btn danger" id="btn-stop" disabled>Stop</button>
+      <button class="btn primary" id="btn-run">▶ Start run</button>
+    </div>
+    <div class="prog"><div id="prog-bar"></div></div>
+    <div style="display:flex;justify-content:space-between" class="hint">
+      <span id="prog-text">idle</span><span id="prog-current"></span>
+    </div>
+  </div>
+  <h3 style="font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-3);margin:18px 0 8px">Run log</h3>
+  <div class="log" id="log">Waiting…</div>
+</section>
+
+<!-- RESULTS -->
+<section class="page" id="page-results">
+  <h1>Results</h1>
+  <p class="sub">Click a row for the full audit: description, sub-items and verbatim evidence with section and page references.</p>
+  <div class="toolbar">
+    <input type="text" id="f-search" placeholder="Search target / acquirer / bank…">
+    <select id="f-conf">
+      <option value="">All confidence</option><option>high</option><option>medium</option><option>low</option>
+    </select>
+    <select id="f-status">
+      <option value="">All statuses</option><option value="ok">scored</option>
+      <option value="pending">pending</option><option value="error">errors</option>
+      <option value="skipped">skipped</option>
+    </select>
+    <select id="f-source">
+      <option value="">All sources</option><option value="spreadsheet">spreadsheet</option>
+      <option value="discovery">discovery</option>
+    </select>
+    <label class="switch" style="margin:0"><input type="checkbox" id="f-flagged"> flagged only</label>
+    <span style="flex:1"></span>
+    <button class="btn" id="btn-json">Audit JSON</button>
+    <button class="btn primary" id="btn-export">⬇ Export Excel</button>
+  </div>
+  <div style="max-height:calc(100vh - 240px);overflow:auto;border-radius:var(--radius)">
+  <table id="tbl">
+    <thead><tr>
+      <th data-k="id">#</th><th data-k="date">Date</th><th data-k="target">Target</th>
+      <th data-k="acquirer">Acquirer</th><th data-k="bank">FO bank</th><th data-k="source">Source</th>
+      <th data-k="fees">Fees</th><th data-k="ties">Ties</th><th data-k="coi">COI</th>
+      <th data-k="confidence">Confidence</th><th>Flags</th>
+    </tr></thead>
+    <tbody id="tbody"><tr><td colspan="11"><div class="empty">The database is empty — load a deal list or run a discovery.</div></td></tr></tbody>
+  </table>
+  </div>
+</section>
+
+<!-- BENCHMARKS -->
+<section class="page" id="page-benchmarks">
+  <h1>Benchmarks</h1>
+  <p class="sub">The rule set must reproduce the published example scores before results are used. Re-run after changing scoring options.</p>
+  <button class="btn primary" id="btn-validate">Run benchmark validation</button>
+  <div id="bench-out" style="margin-top:16px"></div>
+  <div class="card" style="margin-top:20px">
+    <h3>Validate against your own manual coding (gold file)</h3>
+    <p class="hint" style="margin-top:0">Upload a spreadsheet with human scores: agreement rates and Cohen's κ are computed against the database. Needs an <code>id</code>/<code>row</code> or <code>target</code> column plus human <code>COI_Contingent_Fees</code> and <code>COI_Material_Ties</code> columns.</p>
+    <input type="file" id="gold-file" accept=".xlsx">
+    <div id="gold-out" style="margin-top:12px"></div>
+  </div>
+</section>
+
+<!-- SETTINGS -->
+<section class="page" id="page-settings">
+  <h1>Settings</h1>
+  <p class="sub">Saved to <code>coiscope.json</code> and recorded in every export for reproducibility.</p>
+  <div class="grid cols-2">
+    <div class="card">
+      <h3>SEC EDGAR access &amp; performance</h3>
+      <label class="field">Contact e-mail (required by the SEC in the User-Agent)
+        <input type="email" id="cfg-contact" placeholder="name@university.edu">
+      </label>
+      <label class="field">Requests per second (SEC ceiling is 10; keep ≤ 6)
+        <input type="number" id="cfg-rps" step="0.5" min="0.5" max="8" value="5">
+      </label>
+      <label class="field">Parallel workers (share the same request budget)
+        <input type="number" id="cfg-workers" min="1" max="12" value="4">
+      </label>
+      <div class="hint">Filings are cached in <code id="cfg-cache"></code> — each document is fetched from EDGAR at most once.</div>
+    </div>
+    <div class="card">
+      <h3>Scoring options</h3>
+      <label class="switch"><input type="checkbox" id="cfg-unquant" checked>
+        <span>Count unquantified past fees ("received customary fees")<small>toward the Past-Fees sub-item of COI_Material_Ties. Untick for the stricter amount-only reading.</small></span></label>
+      <label class="switch"><input type="checkbox" id="cfg-pct" checked>
+        <span>Percentage fees count as amounts<small>e.g. "0.75% of the transaction value" — determinable from disclosed deal terms.</small></span></label>
+      <div class="hint">Changing an option changes the applied rule set — re-run Benchmarks afterwards. Both settings are written into the export's Run Info sheet.</div>
+    </div>
+  </div>
+  <div style="margin-top:14px"><button class="btn primary" id="btn-save">Save settings</button></div>
+</section>
+
+</main>
+
+<div class="drawer-veil" id="veil"></div>
+<div class="drawer" id="drawer">
+  <header>
+    <div>
+      <h2 id="d-title">—</h2>
+      <div class="hint" id="d-sub"></div>
+    </div>
+    <button class="btn" id="d-close">Close</button>
+  </header>
+  <div class="body" id="d-body"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+const $ = (q) => document.querySelector(q);
+const $$ = (q) => Array.from(document.querySelectorAll(q));
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+let RESULTS = [];
+let SORT = {k:"id", dir:1};
+let POLL = null;
+
+let toastT = null;
+function toast(msg, ms=3400){
+  const t = $("#toast"); t.textContent = msg; t.style.display = "block";
+  clearTimeout(toastT); toastT = setTimeout(()=> t.style.display="none", ms);
+}
+
+$$("#nav button").forEach(b => b.addEventListener("click", () => showPage(b.dataset.page)));
+function showPage(name){
+  $$("#nav button").forEach(x => x.classList.toggle("active", x.dataset.page===name));
+  $$("section.page").forEach(p => p.classList.toggle("visible", p.id === "page-"+name));
+  if (name === "results") loadResults();
+  if (name === "dashboard" || name === "data") refreshState();
+}
+
+async function api(path, opts){
+  const r = await fetch(path, opts);
+  const ct = r.headers.get("content-type") || "";
+  const data = ct.includes("json") ? await r.json() : await r.blob();
+  if (!r.ok) throw new Error(data.error || ("HTTP "+r.status));
+  return data;
+}
+
+/* ---------- state / dashboard ---------- */
+function paintDb(db){
+  $("#m-deals").textContent = db.deals;
+  $("#m-sources").textContent = `${db.from_spreadsheet} from spreadsheets · ${db.from_discovery} discovered`;
+  $("#m-scored").textContent = db.scored;
+  $("#m-errors").textContent = `${db.errors} errors`;
+  $("#m-mean").textContent = db.mean_coi != null ? db.mean_coi.toFixed(3) : "—";
+  $("#data-db").innerHTML =
+    `<b>${db.deals}</b> deals — <span class="src src-spreadsheet">spreadsheet · ${db.from_spreadsheet}</span> ` +
+    `<span class="src src-discovery">discovery · ${db.from_discovery}</span><br>` +
+    `${db.scored} scored, ${db.errors} errors · database file: <code>${esc(db.path||'coiscope.db')}</code>`;
+}
+async function refreshState(){
+  try{
+    const s = await api("/api/state");
+    $("#ver").textContent = `v${s.version} · rule set ${s.ruleset}`;
+    $("#dbpath").textContent = s.db.path;
+    $("#cfg-contact").value = s.config.contact || "";
+    $("#cfg-rps").value = s.config.requests_per_second;
+    $("#cfg-workers").value = s.config.parallel_workers;
+    $("#cfg-unquant").checked = s.config.count_unquantified_past_fees;
+    $("#cfg-pct").checked = s.config.percentage_counts_as_amount;
+    $("#cfg-cache").textContent = s.config.cache_dir;
+    paintDb({...s.db});
+    if (!$("#disc-forms").children.length){
+      const mk = (f, on) => `<label><input type="checkbox" value="${esc(f)}" ${on?"checked":""}>${esc(f)}</label>`;
+      $("#disc-forms").innerHTML =
+        s.forms.default.map(f=>mk(f,true)).join("") +
+        s.forms.optional.map(f=>mk(f,false)).join("");
+    }
+    if (s.run.running || s.run.discovering) startPolling();
+    await loadResults(true);
+    updateDashboardFromResults();
+  }catch(e){ console.error(e); }
+}
+function updateDashboardFromResults(){
+  const ok = RESULTS.filter(r => r.status==="ok");
+  $("#m-review").textContent = ok.filter(r => r.confidence!=="high" || (r.flags||[]).length).length;
+  drawDist("#chart-fees", ok.map(r=>r.fees));
+  drawDist("#chart-ties", ok.map(r=>r.ties));
+}
+function drawDist(sel, values){
+  const counts = [0,0,0,0];
+  values.forEach(v => { if(v>=0 && v<=3) counts[v]++; });
+  const max = Math.max(1, ...counts);
+  $(sel).innerHTML = counts.map((c,i)=>`
+    <div class="bar"><b>${c}</b><div style="height:${(c/max*82)||1}%"></div><span>score ${i}</span></div>`).join("");
+}
+
+/* ---------- data page ---------- */
+const drop = $("#drop");
+drop.addEventListener("click", ()=> $("#file").click());
+drop.addEventListener("dragover", e=>{e.preventDefault(); drop.classList.add("hover");});
+drop.addEventListener("dragleave", ()=> drop.classList.remove("hover"));
+drop.addEventListener("drop", e=>{
+  e.preventDefault(); drop.classList.remove("hover");
+  if (e.dataTransfer.files.length) uploadFile(e.dataTransfer.files[0]);
+});
+$("#file").addEventListener("change", e=>{ if(e.target.files.length) uploadFile(e.target.files[0]); });
+
+async function uploadFile(file){
+  try{
+    const res = await api("/api/upload", {method:"POST", body: await file.arrayBuffer(),
+      headers:{"X-Filename": encodeURIComponent(file.name)}});
+    paintDb(res.db);
+    toast(`${res.read} rows read — ${res.created} new deals, ${res.existing} already in the database.`);
+    refreshState();
+  }catch(e){ toast("⚠ " + e.message, 6000); }
+}
+$("#btn-demo").addEventListener("click", async ()=>{
+  const res = await api("/api/demo", {method:"POST"});
+  paintDb(res.db);
+  toast(`Demo merged: ${res.created} new, ${res.existing} already present.`);
+  refreshState();
+});
+
+/* ---------- discovery ---------- */
+$("#btn-discover").addEventListener("click", async ()=>{
+  const forms = $$("#disc-forms input:checked").map(x=>x.value);
+  try{
+    await api("/api/discover", {method:"POST", body: JSON.stringify({
+      year_from: parseInt($("#disc-from").value),
+      year_to: parseInt($("#disc-to").value),
+      forms,
+      company: $("#disc-company").value.trim(),
+      limit: parseInt($("#disc-limit").value) || null,
+    })});
+    toast("Discovery started — see the log below.");
+    startPolling();
+  }catch(e){ toast("⚠ " + e.message, 6000); }
+});
+
+/* ---------- run ---------- */
+$("#btn-run").addEventListener("click", async ()=>{
+  try{
+    await api("/api/run", {method:"POST", body: JSON.stringify({
+      only_pending: $("#run-pending").checked,
+      limit: parseInt($("#run-limit").value) || null})});
+    toast("Run started.");
+    startPolling();
+  }catch(e){ toast("⚠ " + e.message, 6000); }
+});
+$("#btn-stop").addEventListener("click", async ()=>{ await api("/api/stop",{method:"POST"}); });
+
+function startPolling(){
+  if (POLL) return;
+  $("#btn-run").disabled = true; $("#btn-stop").disabled = false;
+  POLL = setInterval(async ()=>{
+    try{
+      const p = await api("/api/progress");
+      const pct = p.total ? Math.round(p.done/p.total*100) : 0;
+      $("#prog-bar").style.width = pct + "%";
+      $("#prog-text").textContent = p.running ? `processing ${p.done}/${p.total} (${pct}%)`
+                                              : (p.discovering ? "discovery running…"
+                                              : (p.total ? `done — ${p.done}/${p.total}` : "idle"));
+      $("#prog-current").textContent = p.current || "";
+      const logText = (p.log||[]).join("\n") || "Waiting…";
+      $("#log").textContent = logText; $("#log").scrollTop = $("#log").scrollHeight;
+      $("#disc-log").textContent = logText; $("#disc-log").scrollTop = $("#disc-log").scrollHeight;
+      paintDb({...p.db, path: $("#dbpath").textContent});
+      if (!p.running && !p.discovering){
+        clearInterval(POLL); POLL = null;
+        $("#btn-run").disabled = false; $("#btn-stop").disabled = true;
+        await loadResults(true); updateDashboardFromResults();
+      }
+    }catch(e){ /* transient */ }
+  }, 900);
+}
+
+/* ---------- results ---------- */
+["#f-search","#f-conf","#f-status","#f-source","#f-flagged"].forEach(sel =>
+  $(sel).addEventListener("input", renderTable));
+$$("#tbl thead th[data-k]").forEach(th => th.addEventListener("click", ()=>{
+  const k = th.dataset.k;
+  SORT = {k, dir: SORT.k===k ? -SORT.dir : 1};
+  renderTable();
+}));
+
+async function loadResults(silent){
+  try{
+    const res = await api("/api/results");
+    RESULTS = res.rows || [];
+    renderTable();
+    if(!silent) updateDashboardFromResults();
+  }catch(e){ if(!silent) toast("⚠ "+e.message); }
+}
+function scoreCell(v){
+  if (v===null || v===undefined || v==="") return "";
+  return `<span class="score s${v}">${v}</span>`;
+}
+function renderTable(){
+  const q = $("#f-search").value.trim().toLowerCase();
+  const conf = $("#f-conf").value, status = $("#f-status").value, source = $("#f-source").value;
+  const flaggedOnly = $("#f-flagged").checked;
+  let rows = RESULTS.filter(r =>
+    (!q || `${r.target} ${r.acquirer} ${r.bank||""} ${r.advisor||""}`.toLowerCase().includes(q)) &&
+    (!conf || r.confidence===conf) &&
+    (!status || r.status===status) &&
+    (!source || r.source===source) &&
+    (!flaggedOnly || (r.flags||[]).length));
+  rows.sort((a,b)=>{
+    const va=a[SORT.k] ?? "", vb=b[SORT.k] ?? "";
+    return ((va>vb)-(va<vb)) * SORT.dir;
+  });
+  $("#tbody").innerHTML = rows.length ? rows.map(r=>`
+    <tr data-id="${r.id}">
+      <td>${r.id}</td><td>${esc(r.date)}</td>
+      <td><b>${esc(r.target)||"—"}</b></td><td>${esc(r.acquirer)}</td>
+      <td>${esc(r.bank||r.advisor||"")}</td>
+      <td><span class="src src-${esc(r.source)}">${esc(r.source)}</span></td>
+      <td>${scoreCell(r.fees)}</td><td>${scoreCell(r.ties)}</td>
+      <td>${r.coi!=null?r.coi.toFixed(2):""}</td>
+      <td>${r.status==="ok"
+            ? `<span class="badge b-${r.confidence}">${r.confidence}</span>`
+            : `<span class="badge b-${r.status==='error'?'err':'skip'}">${r.status}</span>`}</td>
+      <td>${(r.flags||[]).map(f=>`<span class="flag">${esc(f)}</span>`).join("")}
+          ${r.error?`<span class="hint">${esc(r.error.slice(0,90))}</span>`:""}</td>
+    </tr>`).join("")
+    : `<tr><td colspan="11"><div class="empty">Nothing matches the current filters.</div></td></tr>`;
+  $$("#tbody tr[data-id]").forEach(tr =>
+    tr.addEventListener("click", ()=> openDrawer(parseInt(tr.dataset.id))));
+}
+
+$("#btn-export").addEventListener("click", ()=> downloadUrl("/api/export"));
+$("#btn-json").addEventListener("click", ()=> downloadUrl("/api/export.json"));
+async function downloadUrl(u){
+  // In the native window (pywebview/WKWebView) blob downloads are not
+  // reliable for large files: navigate instead, so the OS save dialog
+  // handles the attachment. In a regular browser the fetch+blob path is
+  // used, with navigation as fallback.
+  if (window.pywebview !== undefined){
+    toast("Preparing the export — the save dialog will open shortly…", 6000);
+    window.location.href = u;
+    return;
+  }
+  try{
+    toast("Preparing the export…", 4000);
+    const r = await fetch(u);
+    if(!r.ok){ const j = await r.json().catch(()=>({})); throw new Error(j.error||"Export failed"); }
+    const blob = await r.blob();
+    const cd = r.headers.get("Content-Disposition")||"";
+    const m = cd.match(/filename="([^"]+)"/);
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = m ? m[1] : "coiscope_export";
+    a.click(); URL.revokeObjectURL(a.href);
+  }catch(e){
+    // Last resort: let the browser handle the attachment directly.
+    window.location.href = u;
+  }
+}
+
+/* ---------- drawer ---------- */
+$("#d-close").addEventListener("click", closeDrawer);
+$("#veil").addEventListener("click", closeDrawer);
+function closeDrawer(){ $("#drawer").classList.remove("open"); $("#veil").style.display="none"; }
+
+function itemBlock(title, item){
+  if (!item) return "";
+  const labels = {AMOUNT:"dollar amount", STRUCTURE:"fee structure", RATIO:"advisory-to-opinion ratio",
+                  PRIOR_DETAIL:"prior relationship (detailed)", PAST_FEES:"past fees paid", FUTURE:"future relationships"};
+  const chips = Object.entries(item.sub_items||{}).map(([k,v])=>
+    `<span class="chip ${v?"on":"off"}">${labels[k]||k}</span>`).join("");
+  const evs = (item.evidence||[]).map(e=>{
+    const where = [e.section, e.page].filter(Boolean).join(", ");
+    return `<blockquote class="ev"><span class="pid">${esc(e.sub_item)}${where?` · ${esc(where)}`:""} · ${esc(e.pattern)}</span>${esc(e.quote)}</blockquote>`;
+  }).join("");
+  const notes = (item.notes||[]).map(n=>`<div class="note">${esc(n)}</div>`).join("");
+  return `<div class="item-block">
+    <h4>${title} <span class="score s${item.score}">${item.score}</span></h4>
+    <div class="sub-chips">${chips}</div>${evs}${notes}
+  </div>`;
+}
+
+async function openDrawer(id){
+  try{
+    const d = await api("/api/deal?id="+id);
+    const a = d.analysis;
+    $("#d-title").textContent = d.target || "(unnamed target)";
+    $("#d-sub").textContent = `${d.date||""} · acquirer: ${d.acquirer||"—"} · deal #${d.id} · ${d.source}${d.form?` · ${d.form}`:""}`;
+    let html = `<dl class="kv">
+      <dt>Status</dt><dd>${esc(d.status)}${d.error?` — ${esc(d.error)}`:""}</dd>
+      <dt>Filing</dt><dd>${d.url?`<a href="${esc(d.url)}" target="_blank" rel="noopener">${esc(d.url)}</a>`:"—"}</dd>`;
+    if (a){
+      html += `
+      <dt>Bank identified</dt><dd>${esc(a.bank.name)} <span class="hint">(${esc(a.bank.resolution)}${d.advisor?`, input code: ${esc(d.advisor)}`:""})</span></dd>
+      <dt>Opinion section</dt><dd>${a.opinion_section_found?"located":"not located (anchor fallback used)"}</dd>
+      <dt>Composite COI score</dt><dd><b>${a.scores.COI_score ?? "n/a"}</b> <span class="hint">= (fees ${a.scores.COI_Contingent_Fees} + ties ${a.scores.COI_Material_Ties}) / 6</span></dd>
+      <dt>Confidence</dt><dd><span class="badge b-${a.confidence}">${a.confidence}</span></dd>
+      <dt>Flags</dt><dd>${(a.flags||[]).map(f=>`<span class="flag">${esc(f)}</span>`).join("")||"—"}</dd>
+      </dl>`;
+      if (a.description) html += `<div class="desc">${esc(a.description)}</div>`;
+      html += itemBlock("COI_Contingent_Fees", a.fees);
+      html += itemBlock("COI_Material_Ties", a.ties);
+      if ((a.sections||[]).length){
+        html += `<div class="hint">Sections used: ${a.sections.map(s=>`“${esc(s.title)}” (${esc(s.kind)})`).join(", ")}</div>`;
+      }
+    } else html += "</dl>";
+    $("#d-body").innerHTML = html;
+    $("#drawer").classList.add("open");
+    $("#veil").style.display = "block";
+  }catch(e){ toast("⚠ "+e.message); }
+}
+
+/* ---------- benchmarks ---------- */
+$("#btn-validate").addEventListener("click", async ()=>{
+  $("#bench-out").innerHTML = `<div class="hint">Running…</div>`;
+  try{
+    const res = await api("/api/validate");
+    $("#bench-out").innerHTML = res.results.map(r=>`
+      <div class="bench">
+        <div><b>${esc(r.name)}</b><br><span class="exp">${esc(r.provenance)}</span></div>
+        <div style="text-align:right">
+          <span class="exp">expected fees ${r.expected.fees} / ties ${r.expected.ties} → got ${r.got.fees} / ${r.got.ties}</span><br>
+          <span class="badge ${r.passed?"b-high":"b-err"}">${r.passed?"PASS":"FAIL"}</span>
+        </div>
+      </div>`).join("") +
+      `<div style="margin-top:10px"><span class="badge ${res.all_passed?"b-high":"b-err"}" style="font-size:13px">
+        ${res.all_passed ? "All benchmarks reproduced — the rule set matches the published examples." : "Some benchmarks FAILED — do not use results until resolved."}</span></div>`;
+  }catch(e){ $("#bench-out").innerHTML = `<span class="badge b-err">${esc(e.message)}</span>`; }
+});
+
+/* ---------- gold ---------- */
+$("#gold-file").addEventListener("change", async e=>{
+  if(!e.target.files.length) return;
+  const f = e.target.files[0];
+  try{
+    const res = await api("/api/gold", {method:"POST", body: await f.arrayBuffer(),
+      headers:{"X-Filename": encodeURIComponent(f.name)}});
+    const fmt = (s)=>`exact ${(s.exact_agreement*100).toFixed(1)}% · within ±1 ${(s.within_one*100).toFixed(1)}% · κ ${s.cohens_kappa ?? "n/a"} (n=${s.n})`;
+    $("#gold-out").innerHTML = `
+      <div class="kv">
+        <dt>Matched deals</dt><dd>${res.matched_deals}</dd>
+        <dt>COI_Contingent_Fees</dt><dd>${fmt(res.COI_Contingent_Fees)}</dd>
+        <dt>COI_Material_Ties</dt><dd>${fmt(res.COI_Material_Ties)}</dd>
+        <dt>Combined (0–6)</dt><dd>${fmt(res.combined_0_6)}</dd>
+      </div>`;
+  }catch(err){ $("#gold-out").innerHTML = `<span class="badge b-err">${esc(err.message)}</span>`; }
+  e.target.value = "";
+});
+
+/* ---------- settings ---------- */
+$("#btn-save").addEventListener("click", async ()=>{
+  await api("/api/config", {method:"POST", body: JSON.stringify({
+    contact: $("#cfg-contact").value.trim(),
+    requests_per_second: parseFloat($("#cfg-rps").value)||5,
+    parallel_workers: parseInt($("#cfg-workers").value)||4,
+    count_unquantified_past_fees: $("#cfg-unquant").checked,
+    percentage_counts_as_amount: $("#cfg-pct").checked,
+  })});
+  toast("Settings saved.");
+});
+
+refreshState();
+</script>
+</body>
+</html>
