@@ -1,0 +1,101 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      macos:
+        description: "Also build and start the Mac app (packaging/build_macos_app.sh)"
+        type: boolean
+        default: false
+      runner:
+        description: "macOS runner for that job"
+        type: choice
+        options: [macos-15-intel, macos-15]
+        default: macos-15-intel
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Python ${{ matrix.python }}, ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # 3.9 is the oldest version the README promises.
+          - {os: ubuntu-latest, python: "3.9"}
+          - {os: ubuntu-latest, python: "3.10"}
+          - {os: ubuntu-latest, python: "3.12"}
+          - {os: windows-latest, python: "3.12"}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install as the README says
+        run: pip install -e ".[xls,app]"
+      - name: Tests
+        run: python -m unittest discover tests
+      - name: The README's commands that need no network
+        run: bash .github/scripts/check-commands.sh
+
+  # Started by hand only: a macOS job that finds no free runner is cancelled
+  # by GitHub and would leave a red mark on a commit that did nothing wrong.
+  macos-app:
+    name: Mac app
+    if: github.event_name == 'workflow_dispatch' && inputs.macos
+    runs-on: ${{ inputs.runner }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install as the README says
+        run: pip install -e ".[xls,app]"
+      - name: Tests
+        run: python -m unittest discover tests
+      - name: The README's commands that need no network (coiscope gui opens a real window here)
+        run: bash .github/scripts/check-commands.sh
+      - name: bash packaging/build_macos_app.sh
+        run: |
+          bash packaging/build_macos_app.sh
+          test -d dist/COIScope.app
+          /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" dist/COIScope.app/Contents/Info.plist
+          du -sh dist/COIScope.app
+          file dist/COIScope.app/Contents/MacOS/COIScope
+      - name: Start the built app
+        run: |
+          open dist/COIScope.app
+          sleep 15
+          if pgrep -x COIScope > /dev/null; then
+            echo "COIScope.app was still running after 15 seconds"
+          else
+            echo "::error::COIScope.app was not running 15 seconds after it was opened"
+            exit 1
+          fi
+          ls -la "$HOME/Library/Application Support/COIScope" || true
+          pkill -x COIScope || true
+      - name: Start COIScope.command (first run installs into .venv, then opens the app)
+        run: |
+          ./"Start COIScope.command" > launcher.log 2>&1 &
+          for _ in $(seq 1 90); do
+            pgrep -f "coiscope gui" > /dev/null && break
+            sleep 2
+          done
+          sleep 10
+          cat launcher.log
+          if pgrep -f "coiscope gui" > /dev/null; then
+            echo "the launcher's app was still running ten seconds after it started"
+          else
+            echo "::error::Start COIScope.command did not leave the app running"
+            exit 1
+          fi
+          pkill -f "coiscope gui" || true
