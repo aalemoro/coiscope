@@ -248,6 +248,9 @@ _OUTPUT_COLUMNS = [
     ("Filing URL (resolved)", 45),
 ]
 
+# 1-based position of the cell that is coloured by confidence.
+_CONFIDENCE_COLUMN = 1 + [title for title, _ in _OUTPUT_COLUMNS].index("Confidence")
+
 
 def _yesno(value: Optional[bool]) -> str:
     if value is None:
@@ -368,7 +371,7 @@ def write_rowdicts(path: str, rows: List[dict], manifest: dict) -> str:
                 cell.alignment = Alignment(vertical="top")
         conf = a["confidence"] if a else ""
         if conf in _CONF_FILL:
-            ws.cell(row=r, column=17).fill = _CONF_FILL[conf]
+            ws.cell(row=r, column=_CONFIDENCE_COLUMN).fill = _CONF_FILL[conf]
 
     info = wb.create_sheet("Run Info")
     info.column_dimensions["A"].width = 28
