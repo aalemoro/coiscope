@@ -90,7 +90,10 @@ state = json.load(open("state.json"))
 assert state["db"]["deals"] == 0, state["db"]
 print("serving version", state["version"], "rule set", state["ruleset"])
 PY
-curl -fsS http://127.0.0.1:8477/ | grep -q "<title>COIScope" || fail "the page was not served"
+# To a file first: grep -q leaves at the first match, and a curl still
+# writing into the closed pipe would fail the line under pipefail.
+curl -fsS http://127.0.0.1:8477/ -o page.html
+grep -q "<title>COIScope" page.html || fail "the page was not served"
 kill "$server"; wait "$server" 2>/dev/null || true; server=""
 
 echo "== coiscope gui (a window where one can be opened, the browser otherwise)"
