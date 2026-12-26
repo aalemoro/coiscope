@@ -3,8 +3,9 @@
 Implements the access etiquette the SEC requires of automated tools:
 
 * a descriptive ``User-Agent`` including a contact address;
-* conservative throttling (default 3 requests/second, well under the SEC's
-  10 r/s ceiling), with exponential backoff on 403/429/5xx responses;
+* conservative throttling (default 5 requests/second, never more than the
+  SEC's ceiling of 10 whatever the setting), with exponential backoff on
+  403/429/5xx responses;
 * a local on-disk cache so filings are fetched at most once per machine —
   re-running an analysis touches EDGAR only for documents not yet cached.
 
@@ -35,6 +36,11 @@ class EdgarError(Exception):
     pass
 
 
+#: The SEC's fair-access ceiling for automated tools, in requests per second.
+#: A higher setting is brought down to it.
+SEC_MAX_REQUESTS_PER_SECOND = 10.0
+
+
 @dataclass
 class Filing:
     url: str            # URL actually fetched (post-resolution)
@@ -62,7 +68,9 @@ class EdgarClient:
     # --- low level --------------------------------------------------------
 
     def _throttle(self) -> None:
-        min_interval = 1.0 / max(0.5, self.config.requests_per_second)
+        rate = min(max(0.5, self.config.requests_per_second),
+                   SEC_MAX_REQUESTS_PER_SECOND)
+        min_interval = 1.0 / rate
         with self._lock:
             wait = self._last_request + min_interval - time.monotonic()
             if wait > 0:
