@@ -144,7 +144,14 @@ def _rows_from_xls(data: bytes) -> List[List[object]]:
 
 def _rows_from_csv(data: bytes) -> List[List[object]]:
     text = data.decode("utf-8-sig", errors="replace")
-    dialect = csv.Sniffer().sniff(text[:4000]) if text.strip() else csv.excel
+    dialect = csv.excel
+    if text.strip():
+        # Only real field separators: left to itself the sniffer takes the
+        # ":" or "/" of the links for one when the list has a single column.
+        try:
+            dialect = csv.Sniffer().sniff(text[:4000], delimiters=",;\t|")
+        except csv.Error:
+            dialect = csv.excel
     return [row for row in csv.reader(io.StringIO(text), dialect)]
 
 
