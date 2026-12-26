@@ -35,8 +35,9 @@ Composite: `COI_score = (fees + ties) / 6`.
 
 ## 2. Pipeline
 
-1. **Fetch** the filing from EDGAR (throttled ≤ 3 r/s, cached, descriptive
-   User-Agent). URL shapes handled: direct `.htm`/`.txt` documents, accession
+1. **Fetch** the filing from EDGAR (5 requests a second by default and
+   never more than 10, cached, with a User-Agent that carries the contact
+   address of whoever runs the tool; without one nothing is requested). URL shapes handled: direct `.htm`/`.txt` documents, accession
    folders, `-index` pages (primary document chosen by filename hints, e.g.
    `defm14a`, `sc14d9`, then by size, excluding exhibits/graphics), and
    legacy full-submission text files (primary `<DOCUMENT>` block extracted
@@ -62,12 +63,15 @@ Composite: `COI_score = (fees + ties) / 6`.
    outside the opinion section (e.g. Schedule 14D-9 Item 5), which is why
    the whole-document anchor scan always runs.
 4. **Identify the bank.** The advisor code from the deal list (e.g. `JPM`,
-   `HOULIHAN-LOKEY`, including multi-advisor cells) is resolved against 35+
+   `HOULIHAN-LOKEY`, including multi-advisor cells) is resolved against 39
    profiles; the document text confirms it via alias matching and house
    "signature" boilerplate. Resolution path is recorded
    (`code+text` / `code` / `text` / `generic`).
 5. **Detect sub-items** at sentence level within candidate passages
-   (sentences are split with abbreviation protection). Indemnification and
+   (sentences are split with protection for abbreviations and, from rule
+   set 2026.12-1, for initials: "has agreed to pay J.P. Morgan a fee of …"
+   is one sentence; earlier rule sets cut it after "J.P." and could lose
+   the amount). Indemnification and
    expense-reimbursement sentences are excluded throughout; per-share deal
    consideration never counts as a fee amount.
 6. **Score, grade confidence, flag.**
@@ -87,8 +91,11 @@ Real-filing regressions extend coverage: Dianon/JPMorgan 2002 (percentage
 fee + crediting, unquantified customary fees), Raytel/Houlihan Lokey 2002
 (fee under a "Professional Fees Paid to…" heading with an of-which opinion
 split; **no** ties disclosure at all), a Morgan Stanley house-template
-document, and the Guilford Mills preliminary 14D-9 (a press release that
-must yield 0/0 + `NO_COI_DISCLOSURE_FOUND` instead of spurious scores).
+document, the Guilford Mills preliminary 14D-9 (a press release that
+must yield 0/0 + `NO_COI_DISCLOSURE_FOUND` instead of spurious scores),
+and the Market America going-private filing (a regulatory fine and
+"litigation arising in the ordinary course of business" must not be read
+as a fee or a relationship).
 
 Notable decisions encoded in the patterns:
 
