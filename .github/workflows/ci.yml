@@ -27,8 +27,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # 3.9 is the oldest version the README promises.
-          - {os: ubuntu-latest, python: "3.9"}
+          # 3.9 is the oldest version the README promises; setup-python has
+          # no build of it for the newest Ubuntu image, hence the older one.
+          - {os: ubuntu-24.04, python: "3.9"}
           - {os: ubuntu-latest, python: "3.10"}
           - {os: ubuntu-latest, python: "3.12"}
           - {os: windows-latest, python: "3.12"}
@@ -73,16 +74,35 @@ jobs:
           file dist/COIScope.app/Contents/MacOS/COIScope
       - name: Start the built app
         run: |
-          open dist/COIScope.app
-          sleep 15
-          if pgrep -x COIScope > /dev/null; then
-            echo "COIScope.app was still running after 15 seconds"
+          # First the executable itself, so that whatever it says is kept.
+          dist/COIScope.app/Contents/MacOS/COIScope > app.log 2>&1 &
+          app=$!
+          sleep 20
+          echo "--- what the executable printed"; cat app.log; echo "---"
+          if kill -0 "$app" 2>/dev/null; then
+            echo "the executable was still running after 20 seconds"
           else
-            echo "::error::COIScope.app was not running 15 seconds after it was opened"
+            wait "$app" || echo "it ended with status $?"
+            echo "::error::dist/COIScope.app/Contents/MacOS/COIScope stopped within 20 seconds"
             exit 1
           fi
-          ls -la "$HOME/Library/Application Support/COIScope" || true
-          pkill -x COIScope || true
+          ls -la "$HOME/Library/Application Support/COIScope"
+          kill "$app" || true
+          sleep 2
+          # Then the way a person starts it.
+          open dist/COIScope.app
+          for _ in $(seq 1 30); do
+            pgrep -f "COIScope.app/Contents/MacOS/COIScope" > /dev/null && break
+            sleep 1
+          done
+          sleep 10
+          if pgrep -fl "COIScope.app/Contents/MacOS/COIScope"; then
+            echo "COIScope.app was still running ten seconds after it opened"
+          else
+            echo "::error::COIScope.app was not running after 'open dist/COIScope.app'"
+            exit 1
+          fi
+          pkill -f "COIScope.app/Contents/MacOS/COIScope" || true
       - name: Start COIScope.command (first run installs into .venv, then opens the app)
         run: |
           ./"Start COIScope.command" > launcher.log 2>&1 &
