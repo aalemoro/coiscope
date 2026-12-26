@@ -73,6 +73,8 @@ On Linux the native window also needs GTK or Qt with their Python bindings, whic
 
 **Standalone Mac app:** `bash packaging/build_macos_app.sh` produces a double-clickable `dist/COIScope.app` that needs no Python at all on the target machine (sign it with your Apple Developer ID for distribution).
 
+Both were run on 26 December 2026 on macOS 15.8 (Intel) in [this CI job](https://github.com/aalemoro/coiscope/actions/runs/51906822876/job/160482725869): the launcher installed into `.venv` and left the app running, and the built app (27 MB) started from the bundle and through `open`, and was still running when the job stopped it. The job does not look at the window. Until that day the build script produced an app that ended at once with `No module named 'coiscope.config'`; rebuild if you have an older `dist/COIScope.app`.
+
 ---
 
 ## ⚡ Try it without the network
@@ -250,7 +252,7 @@ python -m unittest discover tests            # the whole suite, no network
 bash .github/scripts/check-commands.sh       # the offline commands of this README, as written
 ```
 
-The suite covers the text normalisation and the sentence splitter, each coding rule on a sentence of its own, the eight packaged cases, bank resolution, the spreadsheet reader and the workbook, the database, the form-index parser, the EDGAR client against a stand-in for the network (contact, pace, retries, cache), the commands, the app's backend in demo mode and the outputs printed in this README. [CI](https://github.com/aalemoro/coiscope/actions/workflows/ci.yml) runs both lines at every push on Linux (Python 3.9, 3.10, 3.12) and Windows (3.12). No job sends a request to the SEC.
+The suite covers the text normalisation and the sentence splitter, each coding rule on a sentence of its own, the eight packaged cases, bank resolution, the spreadsheet reader and the workbook, the database, the form-index parser, the EDGAR client against a stand-in for the network (contact, pace, retries, cache), the commands, the app's backend in demo mode and the outputs printed in this README. [CI](https://github.com/aalemoro/coiscope/actions/workflows/ci.yml) runs both lines at every push on Linux (Python 3.9, 3.10, 3.12) and Windows (3.12). A third job, started by hand, does the same on macOS and then builds and starts the Mac app and the launcher. No job sends a request to the SEC.
 
 ## Limitations
 
@@ -260,7 +262,7 @@ The suite covers the text normalisation and the sentence splitter, each coding r
 - **Page numbers** are real only where the filing carries page breaks or printed page numbers; otherwise they are estimates (`~p. N`, about 3,000 characters a page).
 - **One advisor per deal.** Filings with several fairness opinions are scored for the advisor named in the deal list; passages of different banks in one paragraph can blur (flag `MULTIPLE_PROFILED_BANKS_IN_TEXT`).
 - **Scores depend on the rule set.** They are comparable only within one rule-set version (now `2026.12-1`, recorded in every export). Earlier versions cut sentences at initials such as "J.P. Morgan", which could lower the fee score of filings that spell the bank that way.
-- **Platforms.** The native window needs a toolkit pywebview can use (built in on macOS and Windows; GTK or Qt on Linux). The Mac app built by `packaging/build_macos_app.sh` is unsigned. The Windows launcher is not run in CI.
+- **Platforms.** The native window needs a toolkit pywebview can use (built in on macOS and Windows; GTK or Qt on Linux). The Mac app built by `packaging/build_macos_app.sh` is unsigned and was started on an Intel runner only, not on Apple silicon. The Windows launcher is not run in CI.
 
 More on the judgment calls behind the rules in [`docs/METHODOLOGY.md`](docs/METHODOLOGY.md).
 
