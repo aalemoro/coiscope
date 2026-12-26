@@ -139,7 +139,25 @@ def _cmd_score_url(args) -> int:
     return 0 if result.status == "ok" else 1
 
 
+def _never_fail_on_a_character() -> None:
+    """Let no character stop a run for want of a way to print it.
+
+    The messages use "→" and "—". A Windows terminal on a legacy code page,
+    or output sent to a file there, is encoded in cp1252, which has no "→":
+    print() raised UnicodeEncodeError and the command ended in a traceback
+    after the work was done. Such a character is now shown as "?".
+    """
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is not None:
+            try:
+                reconfigure(errors="replace")
+            except (ValueError, OSError):
+                pass
+
+
 def main(argv=None) -> int:
+    _never_fail_on_a_character()
     parser = argparse.ArgumentParser(
         prog="coiscope",
         description="COIScope — conflict-of-interest disclosure analysis for "
