@@ -17,7 +17,12 @@ source .build-venv/bin/activate
 pip install --quiet --upgrade pip
 pip install --quiet -e ".[xls,app]" pyinstaller
 
+# --paths: the editable install above is found through an import hook that
+# PyInstaller's analysis does not follow, so without it the bundle holds
+# the data folders of coiscope and none of its modules, and the app ends
+# at once with "No module named 'coiscope.config'".
 pyinstaller --noconfirm --clean --windowed \
+    --paths "$PWD" \
     --name "COIScope" \
     --osx-bundle-identifier "com.alessandrogaudio.coiscope" \
     --add-data "coiscope/benchmarks:coiscope/benchmarks" \
