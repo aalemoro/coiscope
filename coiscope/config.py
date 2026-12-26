@@ -44,8 +44,9 @@ class Config:
     output_dir: str = field(default_factory=os.getcwd)
 
     def user_agent(self) -> str:
-        contact = self.contact.strip() or "research@example.com"
-        return f"COIScope academic research {contact}"
+        """The User-Agent sent to EDGAR. The contact is never made up: the
+        client refuses to send a request while it is empty."""
+        return f"COIScope academic research {self.contact.strip()}".strip()
 
     # --- persistence --------------------------------------------------
 

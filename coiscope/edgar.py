@@ -3,6 +3,8 @@
 Implements the access etiquette the SEC requires of automated tools:
 
 * a descriptive ``User-Agent`` including a contact address;
+* a contact address is required: without one nothing is requested (a
+  document already in the cache is still served);
 * conservative throttling (default 5 requests/second, never more than the
   SEC's ceiling of 10 whatever the setting), with exponential backoff on
   403/429/5xx responses;
@@ -88,6 +90,11 @@ class EdgarClient:
             with open(cpath, encoding="utf-8", errors="replace") as fh:
                 header = fh.readline().rstrip("\n")
                 return fh.read(), header
+        if not self.config.contact.strip():
+            raise EdgarError(
+                "A contact e-mail is required before anything is requested "
+                "from EDGAR (Config.contact, --email, or Settings in the "
+                "app): the SEC asks automated tools to say who is asking.")
         delay = 1.0
         last_err: Optional[Exception] = None
         for attempt in range(self.config.max_retries + 1):
