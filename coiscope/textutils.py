@@ -246,6 +246,22 @@ _SENT_BOUNDARY = re.compile(
 )
 _ABBREV_END = re.compile(
     r"\b(?:Inc|Corp|Co|Ltd|L\.P|LLC|LLP|N\.A|U\.S|No|St|Mr|Ms|Dr|Jr|Sr|vs|etc|approx)\.$")
+# A single capital letter before the full stop is an initial, not the end of
+# a sentence: "J.P. Morgan", "Robert W. Baird & Co.", "A.G. Edwards".
+_INITIAL_END = re.compile(r"(?:^|[\s(\"'.])[A-Z]\.$")
+# ... unless the letter is a label that can end a sentence
+# ("as set forth in Annex B. The opinion ...").
+_LETTER_LABEL_END = re.compile(
+    r"\b(?:Annex(?:es)?|Appendix|Exhibit|Schedule|Section|Article|Item|Part"
+    r"|Class|Series|Tranche|Proposal|Note|Clause|Paragraph|Plan|Form)\s+[A-Z]\.$",
+    re.IGNORECASE)
+
+
+def _ends_mid_sentence(fragment: str) -> bool:
+    if _ABBREV_END.search(fragment):
+        return True
+    return bool(_INITIAL_END.search(fragment)
+                and not _LETTER_LABEL_END.search(fragment))
 
 
 def split_sentences(paragraph: str) -> List[str]:
@@ -253,12 +269,13 @@ def split_sentences(paragraph: str) -> List[str]:
 
     Splits on sentence-final punctuation followed by a capitalised start,
     then re-joins fragments that ended with a known abbreviation
-    ("Genesys Software Systems, Inc. (\"Genesys\")" stays together).
+    ("Genesys Software Systems, Inc. (\"Genesys\")" stays together) or with
+    an initial ("has agreed to pay J.P. Morgan a fee" is one sentence).
     """
     parts = _SENT_BOUNDARY.split(paragraph)
     merged: List[str] = []
     for part in parts:
-        if merged and _ABBREV_END.search(merged[-1].rstrip()):
+        if merged and _ends_mid_sentence(merged[-1].rstrip()):
             merged[-1] = merged[-1].rstrip() + " " + part
         else:
             merged.append(part)

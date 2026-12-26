@@ -18,7 +18,7 @@ __version__ = "1.1.0"
 
 # Version of the scoring rule set. Bump whenever detector patterns change so
 # that runs remain comparable and reproducible across analyses.
-RULESET_VERSION = "2026.07-3"
+RULESET_VERSION = "2026.12-1"
 
 from .scoring import score_document, ScoreCard  # noqa: E402,F401
 from .pipeline import Pipeline, DealInput, DealResult  # noqa: E402,F401
